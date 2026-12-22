@@ -1,0 +1,7 @@
+{
+  "mapId": "map.base_primordial_valley",
+  "worldName": "Primordial Valley",
+  "worldSeed": 424242,
+  "dayLengthMinutes": 30.0,
+  "enableDynamicWeather": true
+}

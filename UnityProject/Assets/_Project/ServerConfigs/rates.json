@@ -1,0 +1,8 @@
+{
+  "gatherMultiplier": 1.0,
+  "craftMultiplier": 1.0,
+  "xpMultiplier": 1.0,
+  "hungerDecayPerSecond": 0.001,
+  "thirstDecayPerSecond": 0.0015,
+  "staminaRegenPerSecond": 12.0
+}
