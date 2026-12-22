@@ -1,0 +1,17 @@
+{
+  "packId": "pack.base_creatures",
+  "creatures": [
+    {
+      "id": "creature.parasaurolophus",
+      "displayName": "Parasaurolophus",
+      "behavior": "Passive",
+      "tameable": true
+    },
+    {
+      "id": "creature.uterathri",
+      "displayName": "Uterathri",
+      "behavior": "Aggressive",
+      "tameable": false
+    }
+  ]
+}

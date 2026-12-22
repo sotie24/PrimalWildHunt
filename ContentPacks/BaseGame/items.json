@@ -1,0 +1,17 @@
+{
+  "packId": "pack.base_items",
+  "items": [
+    {
+      "id": "item.stone",
+      "displayName": "Stone",
+      "category": "Resource",
+      "maxStack": 50
+    },
+    {
+      "id": "item.stone_axe",
+      "displayName": "Stone Axe",
+      "category": "Tool",
+      "maxStack": 1
+    }
+  ]
+}
