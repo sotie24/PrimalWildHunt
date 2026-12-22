@@ -1,123 +1,65 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
-namespace PrimalWildHunt.Shared.Content
+namespace PrimalWildHunt.Shared.Registry
 {
-    [CreateAssetMenu(menuName = "Primal Wild Hunt/Content/Registry", fileName = "ContentRegistry")]
-    public sealed class ContentRegistry : ScriptableObject
+    public sealed class ContentRegistry
     {
-        [SerializeField] private CreaturePackDefinition[] creaturePacks = Array.Empty<CreaturePackDefinition>();
-        [SerializeField] private ItemPackDefinition[] itemPacks = Array.Empty<ItemPackDefinition>();
+        private readonly Dictionary<string, IContentDefinition> _byId =
+            new Dictionary<string, IContentDefinition>(StringComparer.Ordinal);
 
-        private readonly Dictionary<string, CreatureDefinition> creaturesById =
-            new Dictionary<string, CreatureDefinition>(StringComparer.Ordinal);
-        private readonly Dictionary<string, ItemDefinition> itemsById =
-            new Dictionary<string, ItemDefinition>(StringComparer.Ordinal);
+        public int Count => _byId.Count;
 
-        public IReadOnlyList<CreaturePackDefinition> CreaturePacks => creaturePacks;
-        public IReadOnlyList<ItemPackDefinition> ItemPacks => itemPacks;
+        public void Clear() => _byId.Clear();
 
-        private void OnEnable()
+        public bool RegisterPack(ContentPack pack, out List<string> errors)
         {
-            RebuildIndexes();
-        }
-
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            RebuildIndexes();
-        }
-#endif
-
-        public void RebuildIndexes()
-        {
-            creaturesById.Clear();
-            itemsById.Clear();
-
-            foreach (CreaturePackDefinition pack in creaturePacks)
+            errors = new List<string>();
+            if (pack == null)
             {
-                if (pack == null)
+                errors.Add("ContentPack reference is null.");
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(pack.PackId))
+            {
+                errors.Add($"ContentPack '{pack.name}' is missing a valid PackId.");
+                return false;
+            }
+
+            foreach (IContentDefinition def in pack.AllDefinitions())
+            {
+                if (def == null || string.IsNullOrWhiteSpace(def.Id))
                 {
-                    Debug.LogError($"[{name}] Creature pack entry is null.", this);
+                    errors.Add($"Pack '{pack.PackId}' contains an entry with an empty Id.");
                     continue;
                 }
 
-                if (!IsValidId(pack.PackId))
+                if (_byId.ContainsKey(def.Id))
                 {
-                    Debug.LogError($"[{name}] Creature pack '{pack.name}' has an invalid pack ID.", this);
-                }
-
-                foreach (CreatureDefinition creature in pack.Creatures)
-                {
-                    if (!TryIndex(creaturesById, pack, creature, creature == null ? null : creature.Id))
-                    {
-                        continue;
-                    }
-                }
-            }
-
-            foreach (ItemPackDefinition pack in itemPacks)
-            {
-                if (pack == null)
-                {
-                    Debug.LogError($"[{name}] Item pack entry is null.", this);
+                    errors.Add($"Duplicate content Id '{def.Id}' in pack '{pack.PackId}'.");
                     continue;
                 }
 
-                if (!IsValidId(pack.PackId))
-                {
-                    Debug.LogError($"[{name}] Item pack '{pack.name}' has an invalid pack ID.", this);
-                }
-
-                foreach (ItemDefinition item in pack.Items)
-                {
-                    if (!TryIndex(itemsById, pack, item, item == null ? null : item.Id))
-                    {
-                        continue;
-                    }
-                }
+                _byId[def.Id] = def;
             }
+
+            return errors.Count == 0;
         }
 
-        public bool TryGetCreature(string id, out CreatureDefinition creature)
+        public bool TryGet<T>(string id, out T definition) where T : class, IContentDefinition
         {
-            return creaturesById.TryGetValue(id ?? string.Empty, out creature);
-        }
-
-        public bool TryGetItem(string id, out ItemDefinition item)
-        {
-            return itemsById.TryGetValue(id ?? string.Empty, out item);
-        }
-
-        private static bool TryIndex<T>(Dictionary<string, T> index, ScriptableObject pack,
-            T definition, string id) where T : ScriptableObject
-        {
-            if (definition == null)
-            {
-                Debug.LogError($"[{pack.name}] Contains a null definition.", pack);
+            definition = null;
+            if (string.IsNullOrWhiteSpace(id))
                 return false;
-            }
 
-            if (!IsValidId(id))
+            if (_byId.TryGetValue(id, out IContentDefinition raw) && raw is T typed)
             {
-                Debug.LogError($"[{pack.name}] '{definition.name}' has an invalid ID.", pack);
-                return false;
+                definition = typed;
+                return true;
             }
 
-            if (index.ContainsKey(id))
-            {
-                Debug.LogError($"Duplicate content ID '{id}' in pack '{pack.name}'.", pack);
-                return false;
-            }
-
-            index.Add(id, definition);
-            return true;
-        }
-
-        private static bool IsValidId(string id)
-        {
-            return !string.IsNullOrWhiteSpace(id) && id == id.Trim();
+            return false;
         }
     }
 }
